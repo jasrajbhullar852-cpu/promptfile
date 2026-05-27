@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gallery — The Prompt File</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --black: #0a0a0a; --white: #f8f6f2; --gold: #c9a84c; --gray: #161616; --gray2: #1e1e1e; --muted: #888; }
+  body { background: var(--black); color: var(--white); font-family: 'Montserrat', sans-serif; font-weight: 300; overflow-x: hidden; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 24px 60px; display: flex; justify-content: space-between; align-items: center; background: rgba(10,10,10,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .logo { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500; letter-spacing: 4px; text-transform: uppercase; text-decoration: none; color: var(--white); }
+  .logo span { color: var(--gold); }
+  .nav-links { display: flex; gap: 40px; list-style: none; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; transition: color 0.2s; }
+  .nav-links a:hover, .nav-links a.active { color: var(--white); }
+
+  .page-header { padding: 140px 60px 60px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .page-label { font-size: 9px; letter-spacing: 5px; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; }
+  .page-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(40px, 6vw, 72px); font-weight: 300; line-height: 1; }
+  .page-title em { font-style: italic; color: var(--gold); }
+  .page-desc { margin-top: 20px; font-size: 13px; line-height: 1.9; color: var(--muted); max-width: 600px; }
+
+  .ref-notice { margin: 40px 60px; border: 1px solid rgba(201,168,76,0.25); background: rgba(201,168,76,0.04); padding: 24px 28px; display: flex; gap: 16px; align-items: flex-start; }
+  .ref-icon { color: var(--gold); font-size: 18px; margin-top: 2px; flex-shrink: 0; }
+  .ref-text { font-size: 12px; line-height: 1.9; color: var(--muted); }
+  .ref-text strong { color: var(--white); font-weight: 500; }
+  .ref-text .highlight { color: var(--gold); font-weight: 500; }
+
+  .gallery { padding: 40px 60px 80px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+
+  .card { background: var(--gray); overflow: hidden; cursor: pointer; transition: transform 0.3s ease; position: relative; }
+  .card:hover { transform: translateY(-4px); }
+  .card-img-wrap { position: relative; aspect-ratio: 3/4; overflow: hidden; }
+  .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.9); transition: all 0.5s ease; }
+  .card:hover .card-img-wrap img { filter: brightness(1); transform: scale(1.02); }
+  .card-hover-label { position: absolute; inset: 0; background: rgba(10,10,10,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+  .card:hover .card-hover-label { opacity: 1; }
+  .card-hover-label span { border: 1px solid var(--gold); color: var(--gold); font-size: 10px; letter-spacing: 3px; text-transform: uppercase; padding: 10px 24px; }
+  .card-body { padding: 20px 24px 24px; }
+  .card-num { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  .card-title { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 400; margin-bottom: 8px; }
+  .card-desc { font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+  .card-actions { display: flex; gap: 12px; }
+  .btn-sm { padding: 10px 20px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 500; border: none; cursor: pointer; transition: all 0.2s; font-family: 'Montserrat', sans-serif; }
+  .btn-gold { background: var(--gold); color: var(--black); }
+  .btn-gold:hover { background: var(--white); }
+  .btn-border { background: transparent; border: 1px solid rgba(255,255,255,0.15); color: var(--muted); }
+  .btn-border:hover { border-color: var(--white); color: var(--white); }
+
+  /* MODAL */
+  .modal-bg { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(5,5,5,0.93); backdrop-filter: blur(10px); align-items: center; justify-content: center; padding: 24px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--gray2); max-width: 900px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; max-height: 92vh; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.06); }
+  .modal-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-content { padding: 36px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; transition: color 0.2s; z-index: 10; }
+  .modal-close:hover { color: var(--white); }
+  .modal-num { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); }
+  .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; line-height: 1.1; }
+  .modal-title em { font-style: italic; color: var(--gold); }
+
+  .modal-ref-box { background: rgba(201,168,76,0.06); border-left: 2px solid var(--gold); padding: 14px 16px; font-size: 11px; line-height: 1.9; color: var(--muted); }
+  .modal-ref-box strong { color: var(--white); display: block; margin-bottom: 6px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .modal-ref-box .gold { color: var(--gold); font-weight: 500; }
+
+  .modal-prompt-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+  .modal-prompt { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); padding: 16px; font-size: 11px; line-height: 1.8; color: rgba(248,246,242,0.75); white-space: pre-wrap; overflow-y: auto; max-height: 200px; flex-shrink: 0; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .copy-btn-modal { background: var(--gold); color: var(--black); border: none; padding: 11px 20px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Montserrat', sans-serif; }
+  .copy-btn-modal:hover { background: var(--white); }
+  .copy-btn-modal.copied { background: #5cb85c; color: var(--white); }
+  .dl-btn-modal { background: transparent; color: var(--muted); border: 1px solid rgba(255,255,255,0.15); padding: 11px 20px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 400; cursor: pointer; transition: all 0.2s; font-family: 'Montserrat', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .dl-btn-modal:hover { border-color: var(--white); color: var(--white); }
+
+  footer { border-top: 1px solid rgba(255,255,255,0.06); padding: 40px 60px; display: flex; justify-content: space-between; align-items: center; }
+  .footer-logo { font-family: 'Cormorant Garamond', serif; font-size: 18px; letter-spacing: 4px; text-transform: uppercase; }
+  .footer-logo span { color: var(--gold); }
+  .footer-text { font-size: 11px; color: var(--muted); }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--gold); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: all 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) { .modal { grid-template-columns: 1fr; } .modal-img { max-height: 280px; } }
+  @media (max-width: 768px) {
+    nav { padding: 20px 24px; } .nav-links { display: none; }
+    .page-header { padding: 110px 24px 40px; } .ref-notice { margin: 24px; }
+    .gallery { padding: 24px 24px 60px; grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 16px; text-align: center; padding: 30px 24px; } .footer-links { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">The Prompt <span>File</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="gallery.html" class="active">Gallery</a></li>
+    <li><a href="https://www.instagram.com/thatsikhpreneur?igsh=MWlldTBqN3EyeWtkOQ==" target="_blank">Instagram</a></li>
+    <li><a href="https://chat.whatsapp.com/EwYpTlhCOB57NyuNFp8sIS" target="_blank">Community</a></li>
+  </ul>
+</nav>
+
+<div class="page-header reveal">
+  <div class="page-label">All Portraits</div>
+  <h1 class="page-title">The <em>Gallery</em></h1>
+  <p class="page-desc">Click any portrait to see the full prompt and download the image. Follow the instructions in each prompt carefully to get the best cinematic results.</p>
+</div>
+
+<div class="ref-notice reveal">
+  <div class="ref-icon">★</div>
+  <div class="ref-text">
+    <strong>How to get the best results — Read carefully:</strong>
+    Open <strong>ChatGPT</strong> or <strong>Gemini</strong> and upload <strong>two images together</strong> before pasting the prompt.<br><br>
+    <span class="highlight">Image 1 — Your own photo:</span> A clear front-facing photo of yourself so the AI knows your face.<br>
+    <span class="highlight">Image 2 — My reference image:</span> Download any portrait from this gallery and upload it alongside your photo. This shows ChatGPT/Gemini the exact style, quality, lighting, and cinematic look you want to achieve.<br><br>
+    Then paste the prompt. Using both images together gives the AI full clarity — your face identity + the target style.
+  </div>
+</div>
+
+<div class="gallery">
+
+  <div class="card reveal" onclick="openModal(0)">
+    <div class="card-img-wrap">
+      <img src="1.jpeg" alt="Studio B&W Portrait">
+      <div class="card-hover-label"><span>View Prompt</span></div>
+    </div>
+    <div class="card-body">
+      <div class="card-num">Portrait 01</div>
+      <div class="card-title">Studio Black & White</div>
+      <div class="card-desc">Luxury monochrome studio portrait. Seated pose, hand under chin, dramatic directional lighting, dark textured grey backdrop.</div>
+      <div class="card-actions">
+        <button class="btn-sm btn-gold" onclick="event.stopPropagation(); openModal(0)">View Prompt</button>
+        <button class="btn-sm btn-border" onclick="event.stopPropagation(); downloadImg('1.jpeg','portrait-01-thepromptfile')">↓ Download</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card reveal" onclick="openModal(1)">
+    <div class="card-img-wrap">
+      <img src="2.jpeg" alt="Editorial Portrait">
+      <div class="card-hover-label"><span>View Prompt</span></div>
+    </div>
+    <div class="card-body">
+      <div class="card-num">Portrait 02</div>
+      <div class="card-title">Minimal Editorial</div>
+      <div class="card-desc">Arms crossed, split black and white background. Calm and thoughtful expression. Clean modern editorial style.</div>
+      <div class="card-actions">
+        <button class="btn-sm btn-gold" onclick="event.stopPropagation(); openModal(1)">View Prompt</button>
+        <button class="btn-sm btn-border" onclick="event.stopPropagation(); downloadImg('2.jpeg','portrait-02-thepromptfile')">↓ Download</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card reveal" onclick="openModal(2)">
+    <div class="card-img-wrap">
+      <img src="3.jpeg" alt="Outdoor Portrait">
+      <div class="card-hover-label"><span>View Prompt</span></div>
+    </div>
+    <div class="card-body">
+      <div class="card-num">Portrait 03</div>
+      <div class="card-title">Outdoor Sunlight</div>
+      <div class="card-desc">Harsh natural sunlight, dramatic monochrome contrast. White linen shirt, black sunglasses. Luxury outdoor editorial.</div>
+      <div class="card-actions">
+        <button class="btn-sm btn-gold" onclick="event.stopPropagation(); openModal(2)">View Prompt</button>
+        <button class="btn-sm btn-border" onclick="event.stopPropagation(); downloadImg('3.jpeg','portrait-03-thepromptfile')">↓ Download</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card reveal" onclick="openModal(3)">
+    <div class="card-img-wrap">
+      <img src="4.jpeg" alt="Dark Cinema Portrait">
+      <div class="card-hover-label"><span>View Prompt</span></div>
+    </div>
+    <div class="card-body">
+      <div class="card-num">Portrait 04</div>
+      <div class="card-title">Dark Cinema</div>
+      <div class="card-desc">Sitting behind wooden chair, hands joined near face. Dark green-black backdrop, subtle green rim light. Intense and moody.</div>
+      <div class="card-actions">
+        <button class="btn-sm btn-gold" onclick="event.stopPropagation(); openModal(3)">View Prompt</button>
+        <button class="btn-sm btn-border" onclick="event.stopPropagation(); downloadImg('4.jpeg','portrait-04-thepromptfile')">↓ Download</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-logo">The Prompt <span>File</span></div>
+  <div class="footer-text">Free AI Portrait Prompts — Always</div>
+  <div class="footer-links">
+    <a href="https://www.instagram.com/thatsikhpreneur?igsh=MWlldTBqN3EyeWtkOQ==" target="_blank">Instagram</a>
+    <a href="https://chat.whatsapp.com/EwYpTlhCOB57NyuNFp8sIS" target="_blank">WhatsApp</a>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <img class="modal-img" id="modalImg" src="" alt="">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-num" id="modalNum"></div>
+      <div class="modal-title" id="modalTitle"></div>
+
+      <div class="modal-ref-box">
+        <strong>★ Before you use this prompt</strong>
+        Upload <span class="gold">two images</span> into ChatGPT or Gemini:<br>
+        <strong style="color:var(--white)">1.</strong> Your own clear face photo — so AI knows your identity.<br>
+        <strong style="color:var(--gold)">2.</strong> This portrait image (download below) — so AI knows the exact style, lighting and quality to recreate.<br><br>
+        Then paste the prompt below. Both images together = perfect result.
+      </div>
+
+      <div class="modal-prompt-label">Full Prompt — Copy & Paste into ChatGPT or Gemini</div>
+      <div class="modal-prompt" id="modalPrompt"></div>
+
+      <div class="modal-actions">
+        <button class="copy-btn-modal" id="copyBtn" onclick="copyModalPrompt()">Copy Prompt</button>
+        <a class="dl-btn-modal" id="dlBtn" href="#" download>↓ Download Image</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const IDENTITY_LOCK = `
+
+————————————————————
+FACE IDENTITY LOCK — MUST FOLLOW
+————————————————————
+Use the uploaded image as the ONLY facial identity reference with STRICT identity lock enabled at maximum strength.
+
+The face must remain 100% IDENTICAL to the uploaded image in every frame, angle, expression, lighting condition, and scene.
+
+Preserve EXACTLY:
+- Face shape, forehead, eyes, eyebrows, nose, lips, ears
+- Jawline, cheek structure, beard/mustache
+- Hairstyle, hairline, turban shape
+- Skin tone, skin texture, facial proportions
+- Expression style, age appearance
+
+ABSOLUTELY NO:
+- Face morphing, beautification, AI stylization
+- Symmetry correction, skin smoothing, eye enlargement
+- Jawline modification, identity drift, age change
+- Hairstyle redesign, facial reconstruction
+
+FINAL RULE: ZERO facial variation allowed. DO NOT CHANGE THE FACE EVEN BY 1%.
+If any conflict between style/lighting/effects and face identity — ALWAYS prioritize face accuracy over everything else.`;
+
+const data = [
+  {
+    img: '1.jpeg',
+    num: 'Portrait 01',
+    title: 'Studio <em>Black & White</em>',
+    prompt: `Use the uploaded man as the ONLY facial identity reference with STRICT identity lock enabled at maximum strength.
+
+Transform the uploaded photo into a luxury black-and-white cinematic studio portrait inspired by a high-end editorial photoshoot.
+
+The subject must sit straight at a table in a confident masculine pose with one hand under the chin and direct eye contact toward the camera.
+
+Expression: calm, dominant, serious, confident.
+
+Outfit:
+- Plain black formal shirt
+- Clean premium aesthetic
+- Realistic fabric folds
+
+Background:
+- Dark textured grey studio backdrop
+- Minimal and cinematic
+- Soft gradients with premium studio feel
+
+Lighting:
+- Dramatic directional studio lighting
+- Deep monochrome shadows
+- Sharp facial definition
+- Realistic skin texture
+- Cinematic contrast
+
+Convert fully to monochrome black and white with rich contrast.
+
+Preserve EXACTLY: facial identity, face shape, eye shape, jawline, skin texture, turban shape, body proportions. Keep realistic pores and natural facial details.
+
+Negative Prompt: No watch, no bracelet, no jewelry, no accessories, no face reshaping, no increased height, no oversized shoulders, no muscular enhancement, no unrealistic jawline sharpening, no AI beauty filter, no plastic skin, no cartoon style, no fantasy look, no distorted hands, no fake symmetry, no overediting.` + IDENTITY_LOCK
+  },
+  {
+    img: '2.jpeg',
+    num: 'Portrait 02',
+    title: 'Minimal <em>Editorial</em>',
+    prompt: `Use the uploaded man as the ONLY facial identity reference with STRICT identity lock enabled at maximum strength.
+
+Transform the uploaded photo into a minimal black-and-white luxury portrait inspired by modern editorial photography.
+
+The subject should:
+- Stand with arms crossed naturally
+- Look slightly downward and away from the camera
+- Have a calm and thoughtful expression
+
+Outfit:
+- Plain black textured sweater
+- Minimal premium aesthetic
+- Realistic fabric texture
+
+Background split vertically:
+- One side bright white
+- One side deep black
+- Smooth clean studio backdrop
+
+Lighting:
+- Soft cinematic side lighting
+- Subtle shadows
+- Minimal but dramatic
+
+Convert the image fully into monochrome black and white with rich contrast.
+
+Preserve EXACTLY: facial identity, face shape, eye shape, jawline, skin texture, turban shape, body proportions. Keep realistic pores and natural skin texture.
+
+Negative Prompt: No identity change, no face reshaping, no increased height, no muscular enhancement, no oversized shoulders, no AI beauty filter, no plastic skin, no cartoon style, no fantasy look, no accessories, no watch, no jewelry, no fake symmetry, no distorted hands, no unrealistic lighting, no overediting.` + IDENTITY_LOCK
+  },
+  {
+    img: '3.jpeg',
+    num: 'Portrait 03',
+    title: 'Outdoor <em>Sunlight</em>',
+    prompt: `Use the uploaded man as the ONLY facial identity reference with STRICT identity lock enabled at maximum strength.
+
+Transform the uploaded photo into a luxury monochrome outdoor portrait inspired by high-end fashion photography.
+
+Create a realistic black-and-white editorial portrait with strong natural sunlight creating deep cinematic contrast.
+
+The subject should:
+- Stand confidently
+- Look slightly away from the camera
+- Have a calm dominant expression
+
+Outfit:
+- White linen shirt with open collar
+- Luxury minimal styling
+- Realistic fabric texture
+
+Add:
+- Realistic black sunglasses
+- Subtle sunlight reflections
+
+Background:
+- Bright outdoor environment
+- Softly blurred
+- Minimal and premium
+
+Lighting:
+- Harsh natural sunlight
+- Dramatic shadows
+- Cinematic monochrome contrast
+
+Preserve EXACTLY: facial identity, face proportions, jawline, skin texture, turban shape, body proportions. Keep realistic pores and natural skin details.
+
+Negative Prompt: No identity change, no face reshaping, no increased height, no oversized shoulders, no muscular enhancement, no unrealistic jawline sharpening, no plastic skin, no AI beauty filter, no cartoon style, no fantasy look, no fake symmetry, no distorted anatomy, no overediting.` + IDENTITY_LOCK
+  },
+  {
+    img: '4.jpeg',
+    num: 'Portrait 04',
+    title: 'Dark <em>Cinema</em>',
+    prompt: `Use the uploaded man as the ONLY facial identity reference with STRICT identity lock enabled at maximum strength.
+
+Transform the uploaded photo into a cinematic studio portrait inspired by premium dark editorial photography.
+
+Create a realistic portrait where the subject sits behind a wooden chair, leaning slightly forward with both hands joined near the face in a thoughtful and intense pose.
+
+Expression: calm, intelligent, mysterious, confident. The subject should look directly into the camera with sharp focused eyes.
+
+Outfit:
+- Dark textured sweater
+- Premium minimal style
+- Realistic fabric details
+
+Background:
+- Dark green-black cinematic backdrop
+- Subtle glowing gradient
+- Minimal studio atmosphere
+
+Lighting:
+- Dramatic cinematic lighting
+- Soft shadows
+- Subtle green rim lighting
+- Realistic facial highlights
+
+Color grading: dark, moody, cinematic, luxury editorial style.
+
+Preserve EXACTLY: facial identity, skin texture, eye shape, jawline, turban shape, body proportions. Keep realistic pores and natural facial texture.
+
+Negative Prompt: No identity change, no increased height, no oversized shoulders, no muscular enhancement, no fake jawline sharpening, no plastic skin, no cartoon style, no fantasy look, no distorted hands, no unrealistic glow, no overediting, no fake beard changes, no unrealistic anatomy.` + IDENTITY_LOCK
+  }
+];
+
+function openModal(i) {
+  const d = data[i];
+  document.getElementById('modalImg').src = d.img;
+  document.getElementById('modalNum').textContent = d.num;
+  document.getElementById('modalTitle').innerHTML = d.title;
+  document.getElementById('modalPrompt').textContent = d.prompt;
+  document.getElementById('dlBtn').href = d.img;
+  document.getElementById('dlBtn').download = 'portrait-0' + (i+1) + '-thepromptfile.jpeg';
+  document.getElementById('copyBtn').textContent = 'Copy Prompt';
+  document.getElementById('copyBtn').classList.remove('copied');
+  document.getElementById('modalBg').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modalBg')) {
+    document.getElementById('modalBg').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+
+function copyModalPrompt() {
+  navigator.clipboard.writeText(document.getElementById('modalPrompt').textContent).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy Prompt'; btn.classList.remove('copied'); }, 2500);
+  });
+}
+
+function downloadImg(src, name) {
+  const a = document.createElement('a');
+  a.href = src; a.download = name + '.jpeg';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => { if (e.isIntersecting) { setTimeout(() => e.target.classList.add('visible'), i * 100); observer.unobserve(e.target); } });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+</script>
+</body>
+</html>
